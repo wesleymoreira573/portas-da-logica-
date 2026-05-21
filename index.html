@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Portas Lógicas Interativo</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --text-color: #f8fafc;
+            --primary: #38bdf8;
+            --primary-hover: #0ea5e9;
+            --success: #22c55e;
+            --danger: #ef4444;
+            --border: #334155;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        body.shake {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+        }
+
+        header p {
+            color: #94a3b8;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 2rem;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            border: 1px solid var(--border);
+        }
+
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 2px solid var(--border);
+        }
+
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        label {
+            font-weight: 600;
+            color: #cbd5e1;
+        }
+
+        select, button {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            border: 1px solid var(--border);
+            padding: 0.6rem 1.2rem;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        select:focus, button:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        button.active {
+            background-color: var(--success);
+            color: white;
+            border-color: var(--success);
+        }
+
+        #btnChallenge.active {
+            background-color: #f59e0b;
+            border-color: #d97706;
+        }
+
+        .simulator {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 3rem;
+            background: rgba(15, 23, 42, 0.6);
+            padding: 3rem;
+            border-radius: 12px;
+            margin-bottom: 2rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .side {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+            z-index: 2;
+        }
+
+        .node {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .input-btn {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            border: 4px solid var(--border);
+            background: #475569;
+            color: white;
+            font-size: 1.5rem;
+            font-weight: bold;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+
+        .input-btn.on {
+            background: var(--success);
+            border-color: #4ade80;
+            box-shadow: 0 0 20px rgba(34, 197, 94, 0.5);
+        }
+
+        /* LED com suporte a Explosão */
+        .output-light {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            border: 4px solid var(--border);
+            background: #334155;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .output-light.challenge-mode {
+            cursor: pointer;
+            border-style: dashed;
+            border-color: #f59e0b;
+        }
+
+        .output-light.on {
+            background: #eab308;
+            border-color: #fde047;
+            box-shadow: 0 0 30px rgba(234, 179, 8, 0.7);
+            color: #000;
+        }
+
+        /* Estado Explodido */
+        .output-light.exploded {
+            background: #1e293b !important;
+            border-color: #111827 !important;
+            color: #ef4444 !important;
+            box-shadow: 0 0 40px rgba(239, 68, 68, 0.8) !important;
+            animation: burn 0.5s infinite alternate;
+        }
+
+        .output-light.exploded::after {
+            content: '💥';
+            position: absolute;
+            font-size: 2.5rem;
+            animation: explodePop 0.4s ease-out forwards;
+        }
+
+        .gate-display {
+            background: var(--card-bg);
+            border: 2px solid var(--primary);
+            padding: 1.5rem 2.5rem;
+            border-radius: 12px;
+            font-size: 2.5rem;
+            font-weight: 800;
+            letter-spacing: 2px;
+            color: var(--primary);
+            box-shadow: 0 0 15px rgba(56, 189, 248, 0.2);
+            min-width: 160px;
+            text-align: center;
+            z-index: 2;
+        }
+
+        .wire-label {
+            font-size: 0.8rem;
+            color: #94a3b8;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+
+        .truth-table-container {
+            margin-top: 1rem;
+        }
+
+        .truth-table-container h3 {
+            margin-bottom: 1rem;
+            color: #cbd5e1;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: center;
+        }
+
+        th, td {
+            padding: 0.75rem;
+            border: 1px solid var(--border);
+        }
+
+        th {
+            background-color: rgba(56, 189, 248, 0.1);
+            color: var(--primary);
+        }
+
+        tr.active-row {
+            background-color: rgba(34, 197, 94, 0.15);
+            font-weight: bold;
+            color: var(--success);
+        }
+
+        #btnRepair {
+            background-color: var(--danger);
+            color: white;
+            border: none;
+            font-weight: bold;
+            margin-top: 1rem;
+            display: none;
+            width: 100%;
+        }
+
+        #btnRepair:hover {
+            background-color: #dc2626;
+        }
+        
+        /* Animações */
+        @keyframes explodePop {
+            0% { transform: scale(0); opacity: 0; }
+            50% { transform: scale(1.8); opacity: 1; }
+            100% { transform: scale(1.2); opacity: 0.8; }
+        }
+
+        @keyframes burn {
+            0% { box-shadow: 0 0 15px rgba(239, 68, 68, 0.4); }
+            100% { box-shadow: 0 0 30px rgba(239, 68, 68, 0.9), cubic-bezier(0.4, 0, 0.6, 1); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Portas Lógicas Interativas</h1>
+        <p>Aprenda o funcionamento das portas lógicas. Cuidado para não explodir o circuito no Modo Desafio!</p>
+    </header>
+
+    <div class="container">
+        <div class="controls">
+            <div class="control-group">
+                <label for="gateSelect">Selecione a Porta:</label>
+                <select id="gateSelect">
+                    <option value="AND">AND (E)</option>
+                    <option value="OR">OR (OU)</option>
+                    <option value="NOT">NOT (NÃO)</option>
+                    <option value="NAND">NAND (NÃO E)</option>
+                    <option value="NOR">NOR (NÃO OU)</option>
+                    <option value="XOR">XOR (OU EXCLUSIVO)</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label>Modo de Funcionamento:</label>
+                <button id="btnManual" class="active">Manual</button>
+                <button id="btnAuto">Automático (Clock)</button>
+                <button id="btnChallenge">Modo Desafio (Chute)</button>
+            </div>
+        </div>
+
+        <div class="simulator">
+            <div class="side" id="inputSide">
+                <div class="node" id="nodeA">
+                    <span class="wire-label">Entrada A</span>
+                    <button class="input-btn" id="inputA" onclick="toggleInput('A')">0</button>
+                </div>
+                <div class="node" id="nodeB">
+                    <span class="wire-label">Entrada B</span>
+                    <button class="input-btn" id="inputB" onclick="toggleInput('B')">0</button>
+                </div>
+            </div>
+
+            <div class="gate-display" id="gateLabel">AND</div>
+
+            <div class="side">
+                <div class="node">
+                    <span class="wire-label">Saída (Y)</span>
+                    <div class="output-light" id="outputY" onclick="guessOutput()">0</div>
+                </div>
+            </div>
+        </div>
+
+        <button id="btnRepair" onclick="repairLED()">🛠️ CONSERTAR CIRCUITO (Resetar LED)</button>
+
+        <div class="truth-table-container">
+            <h3>Tabela Verdade</h3>
+            <table id="truthTable">
+                <thead></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        let state = {
+            gate: 'AND',
+            inputA: 0,
+            inputB: 0,
+            output: 0,
+            userGuess: 0,
+            mode: 'manual', // manual, auto, challenge
+            isExploded: false,
+            autoInterval: null
+        };
+
+        const gateSelect = document.getElementById('gateSelect');
+        const btnManual = document.getElementById('btnManual');
+        const btnAuto = document.getElementById('btnAuto');
+        const btnChallenge = document.getElementById('btnChallenge');
+        const inputAEl = document.getElementById('inputA');
+        const inputBEl = document.getElementById('inputB');
+        const nodeBEl = document.getElementById('nodeB');
+        const outputYEl = document.getElementById('outputY');
+        const gateLabel = document.getElementById('gateLabel');
+        const truthTable = document.getElementById('truthTable');
+        const btnRepair = document.getElementById('btnRepair');
+
+        gateSelect.addEventListener('change', (e) => {
+            if (state.isExploded) return;
+            state.gate = e.target.value;
+            nodeBEl.style.visibility = (state.gate === 'NOT') ? 'hidden' : 'visible';
+            updateSimulator();
+        });
+
+        btnManual.addEventListener('click', () => setMode('manual'));
+        btnAuto.addEventListener('click', () => setMode('auto'));
+        btnChallenge.addEventListener('click', () => setMode('challenge'));
+
+        function toggleInput(param) {
+            if (state.mode === 'auto' || state.isExploded) return;
+            if (param === 'A') state.inputA = state.inputA === 0 ? 1 : 0;
+            if (param === 'B') state.inputB = state.inputB === 0 ? 1 : 0;
+            
+            if (state.mode === 'challenge') {
+                // No modo desafio, mudar a entrada esconde o resultado para você tentar adivinhar de novo
+                outputYEl.textContent = "?";
+                outputYEl.classList.remove('on');
+            } else {
+                updateSimulator();
+            }
+        }
+
+        function setMode(newMode) {
+            if (state.isExploded && newMode !== 'manual') return;
+            state.mode = newMode;
+            clearInterval(state.autoInterval);
+
+            // Reset de classes dos botões
+            btnManual.classList.remove('active');
+            btnAuto.classList.remove('active');
+            btnChallenge.classList.remove('active');
+            outputYEl.classList.remove('challenge-mode');
+
+            inputAEl.style.cursor = 'pointer';
+            inputBEl.style.cursor = 'pointer';
+
+            if (newMode === 'manual') {
+                btnManual.classList.add('active');
+                updateSimulator();
+            } else if (newMode === 'auto') {
+                btnAuto.classList.add('active');
+                inputAEl.style.cursor = 'not-allowed';
+                inputBEl.style.cursor = 'not-allowed';
+                
+                let count = 0;
+                state.autoInterval = setInterval(() => {
+                    if(state.gate === 'NOT') {
+                        state.inputA = count % 2;
+                    } else {
+                        state.inputA = (count >> 1) & 1;
+                        state.inputB = count & 1;
+                    }
+                    count = (count + 1) % 4;
+                    updateSimulator();
+                }, 1500);
+            } else if (newMode === 'challenge') {
+                btnChallenge.classList.add('active');
+                outputYEl.classList.add('challenge-mode');
+                state.userGuess = 0;
+                outputYEl.textContent = "?";
+                outputYEl.classList.remove('on');
+            }
+        }
+
+        function calculateOutput(gate, a, b) {
+            switch (gate) {
+                case 'AND': return a && b;
+                case 'OR':  return a || b;
+                case 'NOT': return a === 0 ? 1 : 0;
+                case 'NAND':return !(a && b) ? 1 : 0;
+                case 'NOR': return !(a || b) ? 1 : 0;
+                case 'XOR': return a !== b ? 1 : 0;
+                default: return 0;
+            }
+        }
+
+        // Ação de clicar no LED no modo Desafio
+        function guessOutput() {
+            if (state.mode !== 'challenge' || state.isExploded) return;
+
+            // Alterna o chute do usuário entre 0 e 1
+            state.userGuess = state.userGuess === 0 ? 1 : 0;
+            outputYEl.textContent = state.userGuess;
+            if(state.userGuess) outputYEl.classList.add('on'); else outputYEl.classList.remove('on');
+
+            // Verifica a resposta real
+            let correctOutput = calculateOutput(state.gate, state.inputA, state.inputB) ? 1 : 0;
+
+            // Se o usuário colocou o valor errado... BOOM!
+            if (state.userGuess !== correctOutput) {
+                triggerExplosion();
+            }
+        }
+
+        function triggerExplosion() {
+            state.isExploded = true;
+            clearInterval(state.autoInterval);
+            
+            // Efeitos visuais de destruição
+            document.body.classList.add('shake');
+            outputYEl.classList.add('exploded');
+            outputYEl.textContent = "❌";
+            btnRepair.style.display = 'block';
+
+            // Remove o tremor da tela após a animação acabar
+            setTimeout(() => {
+                document.body.classList.remove('shake');
+            }, 400);
+        }
+
+        function repairLED() {
+            state.isExploded = false;
+            outputYEl.classList.remove('exploded');
+            btnRepair.style.display = 'none';
+            setMode('manual');
+        }
+
+        function updateSimulator() {
+            if (state.isExploded) return;
+            if (state.gate === 'NOT') state.inputB = 0;
+
+            state.output = calculateOutput(state.gate, state.inputA, state.inputB) ? 1 : 0;
+            gateLabel.textContent = state.gate;
+
+            inputAEl.textContent = state.inputA;
+            if(state.inputA) inputAEl.classList.add('on'); else inputAEl.classList.remove('on');
+
+            inputBEl.textContent = state.inputB;
+            if(state.inputB) inputBEl.classList.add('on'); else inputBEl.classList.remove('on');
+
+            if (state.mode !== 'challenge') {
+                outputYEl.textContent = state.output;
+                if(state.output) outputYEl.classList.add('on'); else outputYEl.classList.remove('on');
+            }
+
+            renderTruthTable();
+        }
+
+        function renderTruthTable() {
+            let thead = '';
+            let tbody = '';
+            
+            if (state.gate === 'NOT') {
+                thead = `<tr><th>Entrada A</th><th>Saída Y</th></tr>`;
+                [0, 1].forEach(a => {
+                    let out = calculateOutput('NOT', a, 0) ? 1 : 0;
+                    let isActive = (state.inputA === a);
+                    tbody += `<tr class="${isActive ? 'active-row' : ''}"><td>${a}</td><td>${out}</td></tr>`;
+                });
+            } else {
+                thead = `<tr><th>Entrada A</th><th>Entrada B</th><th>Saída Y</th></tr>`;
+                const possibilidades = [{a: 0, b: 0}, {a: 0, b: 1}, {a: 1, b: 0}, {a: 1, b: 1}];
+                possibilidades.forEach(p => {
+                    let out = calculateOutput(state.gate, p.a, p.b) ? 1 : 0;
+                    let isActive = (state.inputA === p.a && state.inputB === p.b);
+                    tbody += `<tr class="${isActive ? 'active-row' : ''}"><td>${p.a}</td><td>${p.b}</td></tr>`;
+                });
+            }
+
+            truthTable.querySelector('thead').innerHTML = thead;
+            truthTable.querySelector('tbody').innerHTML = tbody;
+        }
+
+        updateSimulator();
+    </script>
+</body>
+</html>
